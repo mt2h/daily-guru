@@ -16,7 +16,10 @@ const acp = new AcpClient({
   agent: 'daily-guru',
   command: process.env.KIRO_CLI_PATH
 });
+const { STORY_TRADITIONS, STORY_TRADITION_LABELS, normalizeStory } = require('./stories');
+const { PATH_LABELS, parsePathKey, normalizeGuide } = require('./path');
 const nextTradition = createTraditionRotator(new Date());
+const nextStoryTradition = createTraditionRotator(new Date(), STORY_TRADITIONS);
 
 const server = http.createServer(async (request, response) => {
   setSecurityHeaders(response);
@@ -63,6 +66,47 @@ const server = http.createServer(async (request, response) => {
       );
       const result = await acp.prompt(prompt.join('\n'));
       return sendJson(response, 200, { practice: normalizePractice(result.text, tradition) });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/story') {
+      assertLocalOrigin(request);
+      const body = await readJsonBody(request);
+      const recentTitles = cleanRecentTitles(body.recent);
+      const tradition = nextStoryTradition();
+      const prompt = [
+        'Mode: story.',
+        `Tradition for this story: ${STORY_TRADITION_LABELS[tradition]} (${tradition}).`,
+        'Tell one short story or parable with a clear lesson, from that tradition, for the user to read now.'
+      ];
+      if (recentTitles.length) {
+        prompt.push(
+          'Do not repeat these recent stories. Choose a different one:',
+          '<recent_titles>',
+          ...recentTitles,
+          '</recent_titles>'
+        );
+      }
+      prompt.push(
+        'Respond in Spanish unless the user clearly prefers English.',
+        'Return only the story JSON object defined in the daily-guidance skill.'
+      );
+      const result = await acp.prompt(prompt.join('\n'));
+      return sendJson(response, 200, { story: normalizeStory(result.text, tradition) });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/path') {
+      assertLocalOrigin(request);
+      const body = await readJsonBody(request);
+      const pathKey = parsePathKey(body.path);
+      if (!pathKey) return sendJson(response, 400, { error: 'Elige un camino válido: budismo o kriya yoga' });
+      const result = await acp.prompt([
+        'Mode: path.',
+        `Path: ${PATH_LABELS[pathKey]} (${pathKey}).`,
+        'Give the user the complete step-by-step path toward enlightenment in that tradition, as defined in the daily-guidance skill.',
+        'Respond in Spanish unless the user clearly prefers English.',
+        'Return only the path JSON object defined in the daily-guidance skill.'
+      ].join('\n'));
+      return sendJson(response, 200, { guide: normalizeGuide(result.text, pathKey) });
     }
 
     if (request.method === 'POST' && url.pathname === '/api/advice') {

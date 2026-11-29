@@ -13,6 +13,12 @@ const model = {
   practice: null,
   recentBreaks: [],
   breakLoading: false,
+  story: null,
+  recentStories: [],
+  storyLoading: false,
+  guides: {},
+  currentPath: null,
+  guideLoading: false,
   dayText: '',
   recognition: null,
   listening: false,
@@ -106,10 +112,26 @@ function renderHome() {
           <span class="home-card-text">Detente unos minutos: medita, respira o estírate.</span>
           <span class="home-card-cta">Empezar <span class="home-card-arrow" aria-hidden="true">→</span></span>
         </button>
+        <button class="panel home-card" id="choose-story" type="button">
+          <span class="home-card-glow" aria-hidden="true"></span>
+          <img class="home-card-icon" src="/icon-story.svg" alt="" width="132" height="132">
+          <span class="home-card-title">Cuentos con enseñanza</span>
+          <span class="home-card-text">Una historia de la tradición y la lección que guarda.</span>
+          <span class="home-card-cta">Leer <span class="home-card-arrow" aria-hidden="true">→</span></span>
+        </button>
+        <button class="panel home-card" id="choose-path" type="button">
+          <span class="home-card-glow" aria-hidden="true"></span>
+          <img class="home-card-icon" src="/icon-path.svg" alt="" width="132" height="132">
+          <span class="home-card-title">Camino a la iluminación</span>
+          <span class="home-card-text">El paso a paso del budismo y del Kriya Yoga.</span>
+          <span class="home-card-cta">Recorrer <span class="home-card-arrow" aria-hidden="true">→</span></span>
+        </button>
       </div>
     </section>`;
   document.querySelector('#choose-teaching').addEventListener('click', showTeaching);
   document.querySelector('#choose-break').addEventListener('click', showBreak);
+  document.querySelector('#choose-story').addEventListener('click', showStory);
+  document.querySelector('#choose-path').addEventListener('click', showPathChooser);
   focusApp();
 }
 
@@ -315,6 +337,215 @@ function renderPractice(practice) {
   setBreakButtonBusy(model.breakLoading);
 }
 
+// --- Stories with a lesson ---
+
+async function showStory() {
+  model.view = 'story';
+  renderStoryView();
+  if (!model.story) await requestStory();
+}
+
+function renderStoryView() {
+  app.innerHTML = `
+    <section class="guru-layout">
+      ${backButtonHtml()}
+      <div id="story-slot"></div>
+    </section>`;
+  bindBackButton();
+  if (model.story) renderStory(model.story);
+  else renderStoryLoading();
+  focusApp();
+}
+
+function renderStoryLoading() {
+  const slot = document.querySelector('#story-slot');
+  if (!slot) return;
+  slot.innerHTML = `
+    <article class="panel practice-card practice-loading">
+      <span class="spinner"></span>
+      <p>El guru está recordando un cuento para ti…</p>
+    </article>`;
+}
+
+// Asks for a new story. The titles of recent stories are sent so the guru
+// does not repeat them.
+async function requestStory() {
+  if (model.storyLoading) return;
+  model.storyLoading = true;
+  setStoryButtonBusy(true);
+  if (!model.story) renderStoryLoading();
+  try {
+    const result = await api('/api/story', { method: 'POST', body: { recent: model.recentStories } });
+    model.story = result.story;
+    model.recentStories = [...model.recentStories, result.story.title].slice(-5);
+    updateConnection('ready');
+    if (model.view === 'story') renderStory(model.story);
+  } catch (error) {
+    if (model.view === 'story') {
+      if (model.story) showError(error.message);
+      else renderSlotError('#story-slot', 'Cuento con enseñanza', error.message, requestStory);
+    }
+  } finally {
+    model.storyLoading = false;
+    setStoryButtonBusy(false);
+  }
+}
+
+function renderSlotError(selector, eyebrow, message, retry) {
+  const slot = document.querySelector(selector);
+  if (!slot) return;
+  slot.innerHTML = `
+    <article class="panel practice-card">
+      <p class="eyebrow">${escapeHtml(eyebrow)}</p>
+      <p class="muted">${escapeHtml(message)}</p>
+      <button class="btn btn-ghost listen-btn" id="retry-slot" type="button">Intentar de nuevo</button>
+    </article>`;
+  document.querySelector('#retry-slot').addEventListener('click', retry);
+}
+
+function setStoryButtonBusy(busy) {
+  const button = document.querySelector('#another-story');
+  if (!button) return;
+  button.disabled = busy;
+  button.textContent = busy ? 'Preparando otro cuento…' : '↻ Otro cuento';
+}
+
+function renderStory(story) {
+  const slot = document.querySelector('#story-slot');
+  if (!slot) return;
+  slot.innerHTML = `
+    <article class="panel teaching-card story-card" data-tradition="${escapeHtml(story.traditionKey)}">
+      <div class="teaching-head">
+        <span class="meta-chip">Cuento · ${escapeHtml(story.tradition)}</span>
+        <button class="btn btn-ghost listen-btn" id="hear-story" type="button">🔊 Escuchar</button>
+      </div>
+      <p class="eyebrow">Cuento con enseñanza</p>
+      <h2 class="teaching-title">${escapeHtml(story.title)}</h2>
+      <div class="story-text">${story.story.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>
+      ${story.lesson ? `<div class="reflection"><strong>Enseñanza</strong><p>${escapeHtml(story.lesson)}</p></div>` : ''}
+      ${story.reflection ? `<div class="reflection"><strong>Para llevar contigo</strong><p>${escapeHtml(story.reflection)}</p></div>` : ''}
+      ${story.source ? `<p class="source">${escapeHtml(story.source)}</p>` : ''}
+      <div class="practice-actions">
+        <button class="btn btn-primary" id="another-story" type="button">↻ Otro cuento</button>
+      </div>
+    </article>`;
+  document.querySelector('#hear-story').addEventListener('click', () => speakText(storyToSpeech(model.story)));
+  document.querySelector('#another-story').addEventListener('click', requestStory);
+  setStoryButtonBusy(model.storyLoading);
+}
+
+// --- Path to enlightenment ---
+
+const PATH_OPTIONS = [
+  { key: 'buddhism', title: 'Budismo', text: 'El Noble Óctuple Sendero: ética, concentración y sabiduría.' },
+  { key: 'kriya', title: 'Kriya Yoga', text: 'De los fundamentos éticos a la meditación y el samadhi.' }
+];
+
+function showPathChooser() {
+  model.view = 'path';
+  app.innerHTML = `
+    <section class="guru-layout">
+      ${backButtonHtml()}
+      <div class="home-intro">
+        <p class="eyebrow">Camino a la iluminación</p>
+        <h2 class="practice-title">¿Qué camino quieres recorrer?</h2>
+        <p class="muted">El guru te explica el paso a paso, de los primeros pasos hasta el despertar.</p>
+      </div>
+      <div class="home-cards">
+        ${PATH_OPTIONS.map((option) => `
+        <button class="panel home-card path-choice" data-path="${option.key}" type="button">
+          <span class="home-card-glow" aria-hidden="true"></span>
+          <span class="home-card-title">${escapeHtml(option.title)}</span>
+          <span class="home-card-text">${escapeHtml(option.text)}</span>
+          <span class="home-card-cta">Ver el camino <span class="home-card-arrow" aria-hidden="true">→</span></span>
+        </button>`).join('')}
+      </div>
+    </section>`;
+  bindBackButton();
+  document.querySelectorAll('.path-choice').forEach((button) => {
+    button.addEventListener('click', () => showPath(button.dataset.path));
+  });
+  focusApp();
+}
+
+async function showPath(pathKey) {
+  model.view = 'path';
+  model.currentPath = pathKey;
+  renderPathView();
+  if (!model.guides[pathKey]) await requestGuide(pathKey);
+}
+
+function renderPathView() {
+  app.innerHTML = `
+    <section class="guru-layout">
+      ${backButtonHtml()}
+      <div id="path-slot"></div>
+    </section>`;
+  bindBackButton();
+  const guide = model.guides[model.currentPath];
+  if (guide) renderGuide(guide);
+  else renderPathLoading();
+  focusApp();
+}
+
+function renderPathLoading() {
+  const slot = document.querySelector('#path-slot');
+  if (!slot) return;
+  slot.innerHTML = `
+    <article class="panel practice-card practice-loading">
+      <span class="spinner"></span>
+      <p>El guru está trazando el camino… puede tardar un minuto.</p>
+    </article>`;
+}
+
+async function requestGuide(pathKey) {
+  if (model.guideLoading) return;
+  model.guideLoading = true;
+  try {
+    const result = await api('/api/path', { method: 'POST', body: { path: pathKey } });
+    model.guides[pathKey] = result.guide;
+    updateConnection('ready');
+    if (model.view === 'path' && model.currentPath === pathKey) renderGuide(result.guide);
+  } catch (error) {
+    if (model.view === 'path' && model.currentPath === pathKey) {
+      renderSlotError('#path-slot', 'Camino a la iluminación', error.message, () => requestGuide(pathKey));
+    }
+  } finally {
+    model.guideLoading = false;
+  }
+}
+
+function renderGuide(guide) {
+  const slot = document.querySelector('#path-slot');
+  if (!slot) return;
+  slot.innerHTML = `
+    <article class="panel practice-card path-card">
+      <div class="teaching-head">
+        <span class="meta-chip">${escapeHtml(guide.path)} · ${escapeHtml(guide.stages.length)} etapas</span>
+        <button class="btn btn-ghost listen-btn" id="hear-path" type="button">🔊 Escuchar</button>
+      </div>
+      <p class="eyebrow">Camino a la iluminación</p>
+      <h2 class="practice-title">${escapeHtml(guide.title)}</h2>
+      ${guide.intro ? `<p class="practice-purpose">${escapeHtml(guide.intro)}</p>` : ''}
+      <ol class="path-stages">
+        ${guide.stages.map((stage) => `
+        <li class="path-stage">
+          <h3>${escapeHtml(stage.title)}</h3>
+          <p>${escapeHtml(stage.explanation)}</p>
+          ${stage.practice.length ? `<ul class="path-practice">${stage.practice.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
+          ${stage.sign ? `<p class="path-sign"><strong>Señal:</strong> ${escapeHtml(stage.sign)}</p>` : ''}
+        </li>`).join('')}
+      </ol>
+      ${guide.teacherNote ? `<div class="reflection"><strong>Un maestro y una comunidad</strong><p>${escapeHtml(guide.teacherNote)}</p></div>` : ''}
+      ${guide.safetyNote ? `<p class="source">${escapeHtml(guide.safetyNote)}</p>` : ''}
+      <div class="practice-actions">
+        <button class="btn btn-ghost" id="change-path" type="button">Cambiar de camino</button>
+      </div>
+    </article>`;
+  document.querySelector('#hear-path').addEventListener('click', () => speakText(guideToSpeech(model.guides[model.currentPath])));
+  document.querySelector('#change-path').addEventListener('click', showPathChooser);
+}
+
 async function askAdvice() {
   stopRecognition();
   const textarea = document.querySelector('#day-input');
@@ -460,11 +691,58 @@ function practiceToSpeech(practice) {
   ].filter(Boolean).join('. ');
 }
 
+function storyToSpeech(story) {
+  if (!story) return '';
+  return [story.title, ...(story.story || []), story.lesson, story.reflection].filter(Boolean).join('. ');
+}
+
+function guideToSpeech(guide) {
+  if (!guide) return '';
+  const stages = (guide.stages || []).map((stage, index) => [
+    `Etapa ${index + 1}. ${stage.title}`,
+    stage.explanation,
+    ...(stage.practice || []),
+    stage.sign
+  ].filter(Boolean).join('. '));
+  return [guide.title, guide.intro, ...stages, guide.teacherNote, guide.safetyNote].filter(Boolean).join('. ');
+}
+
 function adviceToSpeech(advice) {
   if (!advice) return '';
   return [advice.acknowledgement, advice.wisdom, ...(advice.advice || []), advice.closing]
     .filter(Boolean)
     .join('. ');
+}
+
+// Splits text into chunks of at most `limit` characters, breaking at sentence
+// ends first, then at commas, then at spaces.
+function splitForSpeech(text, limit) {
+  const max = limit || 180;
+  const sentences = String(text).match(/[^.!?;:]+[.!?;:]*\s*/g) || [String(text)];
+  const chunks = [];
+  let current = '';
+  const flush = () => {
+    if (current.trim()) chunks.push(current.trim());
+    current = '';
+  };
+  sentences.forEach((sentence) => {
+    if (sentence.length > max) {
+      flush();
+      let rest = sentence;
+      while (rest.length > max) {
+        let cut = Math.max(rest.lastIndexOf(',', max), rest.lastIndexOf(' ', max));
+        if (cut < max / 2) cut = max;
+        chunks.push(rest.slice(0, cut + 1).trim());
+        rest = rest.slice(cut + 1);
+      }
+      current = rest;
+      return;
+    }
+    if (current.length + sentence.length > max) flush();
+    current += sentence;
+  });
+  flush();
+  return chunks.filter(Boolean);
 }
 
 // Reads any text aloud using the browser's built-in speech synthesis
@@ -494,17 +772,22 @@ function speakText(text, options) {
     if (spoken) return;
     spoken = true;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
     const voice = pickCalmSpanishVoice(voices);
-    if (voice) utterance.voice = voice;
-    // Follow the chosen voice's own locale (e.g. es-MX, es-US) so Latin
-    // American voices keep their accent instead of being forced to es-ES.
-    utterance.lang = (voice && voice.lang) || 'es-US';
     // Natural, flowing delivery. Keep rate near normal so it never drags, and
     // pitch at 1.0 so good neural voices sound human rather than robotic.
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    window.speechSynthesis.speak(utterance);
+    // Long texts (the whole path to enlightenment) are split into short
+    // utterances: Chrome/Brave stop or stay silent on long ones, especially
+    // with online voices.
+    splitForSpeech(text).forEach((chunk) => {
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      if (voice) utterance.voice = voice;
+      // Follow the chosen voice's own locale (e.g. es-MX, es-US) so Latin
+      // American voices keep their accent instead of being forced to es-ES.
+      utterance.lang = (voice && voice.lang) || 'es-US';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    });
   };
 
   // Voices load asynchronously in Chromium-based browsers (Brave, Chrome). On

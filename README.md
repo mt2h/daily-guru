@@ -22,7 +22,7 @@ No `npm install` is required: the project uses only modules bundled with Node.js
 
 ## Flow
 
-1. You open the app. A home screen shows two cards, "Daily teaching" and "Conscious pause". Nothing is requested from Kiro yet.
+1. You open the app. A home screen shows four cards: "Daily teaching", "Conscious pause", "Stories with a lesson" and "Path to enlightenment". Nothing is requested from Kiro yet.
 2. You choose one. Only then does the local server start `kiro-cli acp --agent daily-guru` (if needed) and request that content.
 3. The teaching or the conscious pause appears. Reading aloud only happens when you press "Listen".
 4. Below the teaching (not the pause) you can tell the guru about your day, by voice or text.
@@ -37,6 +37,16 @@ An on-demand exercise of 2 to 10 minutes, done on the spot with no equipment, wi
 
 Kriya Yoga exercises are limited to beginner-safe techniques (natural breath awareness, soft breathing, mantra, meditation, self-inquiry). Advanced techniques that are normally received through initiation from a teacher are never proposed.
 
+## Stories with a lesson
+
+A story or parable from Buddhism, Hinduism, Taoism or Zen (Jataka tales, Panchatantra, Chuang Tzu, Zen anecdotes), with its lesson and a reflection to carry. The tradition rotates on every request, starting from a tradition derived from the date. The browser sends the titles of the last five stories so the guru does not repeat them. Each press of "Otro cuento" requests a new one. The card has a "Listen" button.
+
+## Path to enlightenment
+
+You pick Buddhism or Kriya Yoga and the guru generates the whole path in one response: 6 to 10 ordered stages, each with an explanation, concrete practices and a sign that the stage is taking root, plus a note on finding a teacher. Generated guides are kept in the browser session and not requested again.
+
+The Kriya Yoga path may describe advanced stages as concepts only. Techniques normally received through initiation (Kriya pranayama sequences, khechari mudra, breath retention) are never taught; the guide says they are learned from a qualified teacher.
+
 ## Architecture
 
 ```text
@@ -46,8 +56,10 @@ Kriya Yoga exercises are limited to beginner-safe techniques (natural breath awa
 server/
 ├── acp-client.js
 ├── index.js
+├── path.js
 ├── practice.js
 ├── practice.test.js
+├── stories.js
 └── text.js
 web/
 ├── app.js

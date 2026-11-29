@@ -30,19 +30,16 @@ function dayOfYear(date) {
   return Math.round((current - start) / 86400000) + 1;
 }
 
-// Index in TRADITIONS where the rotation starts on a given date.
-function startIndexForDate(date) {
-  return (dayOfYear(date) - 1) % TRADITIONS.length;
-}
-
 // Returns a function that yields the next tradition on every call. The first
 // call of the day is predictable (derived from the date); every later call
-// moves one step forward so consecutive pauses never share a tradition.
-function createTraditionRotator(date) {
-  let index = startIndexForDate(date || new Date());
+// moves one step forward so consecutive calls never share a tradition. The
+// optional list defaults to the conscious pause traditions.
+function createTraditionRotator(date, list) {
+  const traditions = list || TRADITIONS;
+  let index = ((dayOfYear(date || new Date()) - 1) % traditions.length);
   return function nextTradition() {
-    const tradition = TRADITIONS[index];
-    index = (index + 1) % TRADITIONS.length;
+    const tradition = traditions[index];
+    index = (index + 1) % traditions.length;
     return tradition;
   };
 }
