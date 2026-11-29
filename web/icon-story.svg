@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Cuentos con enseñanza">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3d3ff"/>
+      <stop offset="0.55" stop-color="#b57bff"/>
+      <stop offset="1" stop-color="#7a3df0"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.4" r="0.55">
+      <stop offset="0" stop-color="#a259ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#a259ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="80" cy="70" r="72" fill="url(#halo)"/>
+  <circle cx="80" cy="62" r="52" fill="none" stroke="#c4a7ff" stroke-opacity="0.2" stroke-width="1.5"/>
+  <!-- open book -->
+  <path d="M80 54c-10-8-26-10-42-8v62c16-2 32 0 42 8z" fill="url(#g)"/>
+  <path d="M80 54c10-8 26-10 42-8v62c-16-2-32 0-42 8z" fill="url(#g)" opacity="0.85"/>
+  <path d="M80 54v62" stroke="#150a26" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- text lines -->
+  <g stroke="#150a26" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round">
+    <path d="M48 62h24M48 72h24M48 82h24"/>
+    <path d="M88 62h24M88 72h24M88 82h24"/>
+  </g>
+  <!-- rising light -->
+  <circle cx="80" cy="34" r="9" fill="url(#g)"/>
+  <g stroke="#c4a7ff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round">
+    <path d="M80 16v-6M66 22l-4-4M94 22l4-4"/>
+  </g>
+  <!-- lotus petals under -->
+  <g fill="url(#g)" opacity="0.9">
+    <path d="M80 148c-10-6-14-14-12-22 6 0 10 4 12 10 2-6 6-10 12-10 2 8-2 16-12 22z"/>
+  </g>
+</svg>

@@ -541,6 +541,23 @@ h1, h2, h3, p { margin-top: 0; }
 
 .back-btn { justify-self: start; border: 1px solid var(--border); }
 
+/* Stories and the path to enlightenment */
+.story-text p { margin: 0 0 14px; line-height: 1.75; color: #e7e3f3; }
+.path-stages {
+  margin: 18px 0 0;
+  padding-left: 24px;
+  color: #e7e3f3;
+  line-height: 1.65;
+}
+.path-stage { margin-bottom: 22px; padding-left: 6px; }
+.path-stage::marker { color: var(--primary); font-weight: 800; }
+.path-stage h3 { margin: 0 0 6px; font-size: 1.15rem; letter-spacing: -0.01em; }
+.path-stage p { margin: 0 0 8px; }
+.path-practice { margin: 6px 0 8px; padding-left: 20px; }
+.path-practice li { margin-bottom: 4px; }
+.path-sign { color: var(--accent); font-size: 0.95rem; }
+.path-choice { min-height: 220px; }
+
 /* Home: two cards, the user chooses what the guru prepares */
 .home { display: grid; gap: 22px; }
 .home-intro h1 {
